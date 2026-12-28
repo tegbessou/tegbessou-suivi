@@ -16,9 +16,11 @@
       <h1>Tegbessou</h1>
       <div id="etat" role="status"></div>
       <form id="connexion" hidden>
+        <label for="identifiant">Identifiant</label>
+        <input id="identifiant" name="username" autocomplete="username" value="tegbessou" readonly>
         <label for="jeton">Jeton GitHub</label>
-        <input id="jeton" type="password" autocomplete="off" required>
-        <p>Il reste dans ce navigateur et ne sert qu'à lire et écrire dans ton dépôt privé.</p>
+        <input id="jeton" name="password" type="password" autocomplete="current-password" required>
+        <p>Accepte quand ton navigateur propose de l'enregistrer : il le remplira à ta place. Le jeton ne sert qu'à lire et écrire dans ton dépôt privé.</p>
         <button>Ouvrir le suivi</button>
       </form>
       <div id="maintenant"></div>

@@ -371,7 +371,6 @@ async function connecter(jeton) {
     localStorage.setItem(CLE_JETON, jeton);
     plan = planLu;
     depot = candidat;
-    $('jeton').value = '';
     $('etat').textContent = '';
     $('connexion').hidden = true;
     document.body.classList.remove('deconnecte');

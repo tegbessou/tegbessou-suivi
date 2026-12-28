@@ -54,7 +54,7 @@ dialog label{display:block;margin-bottom:14px;font-weight:600}
 #fiche-erreur{color:var(--alerte)}
 #message{position:fixed;inset:auto 16px 16px;z-index:3;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--bg);padding:10px 16px}
 #message button{background:none;color:inherit;text-decoration:underline}
-#connexion{max-width:420px}#connexion label{font-weight:600}#connexion p{margin:10px 0}
+#connexion{max-width:420px}#connexion label{display:block;font-weight:600;margin-top:12px}#connexion p{margin:10px 0}
 .deconnecte nav,.deconnecte main,.deconnecte figure{display:none}.deconnecte header{min-height:100vh}
 [hidden]{display:none!important}
 @media(max-width:760px){.tete{grid-template-columns:minmax(0,1fr)}figure svg{max-height:440px}.ligne{grid-template-columns:minmax(0,1fr)}.frise div{padding:8px 4px;font-size:13px}.frise span{display:none}}
