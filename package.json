@@ -1,0 +1,1 @@
+{"name":"suivi","private":true,"type":"module","scripts":{"test":"node --test"}}

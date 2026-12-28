@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Suivi Tegbessou</title>
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="band">
+  <div class="large tete">
+    <div>
+      <h1>Tegbessou</h1>
+      <div id="etat" role="status"></div>
+      <form id="connexion" hidden>
+        <label for="jeton">Jeton GitHub</label>
+        <input id="jeton" type="password" autocomplete="off" required>
+        <p>Il reste dans ce navigateur et ne sert qu'à lire et écrire dans ton dépôt privé.</p>
+        <button>Ouvrir le suivi</button>
+      </form>
+      <div id="maintenant"></div>
+    </div>
+    <figure id="armure"></figure>
+  </div>
+</header>
+<nav class="scroll" aria-label="Sections">
+  <a href="#programme">Programme</a><a href="#portes">Portes</a><a href="#budget">Budget</a><a href="#masse">Masse</a><a href="#journal">Journal</a>
+  <button id="exporter" data-action="exporter">Exporter les données</button>
+  <button id="deconnecter" data-action="deconnecter">Se déconnecter</button>
+</nav>
+<main>
+  <section class="band" id="programme"><div class="large"><h2>Programme</h2><div id="vue-programme"></div></div></section>
+  <section class="band teinte" id="portes"><div class="large"><h2>Portes</h2><div id="vue-portes"></div></div></section>
+  <section class="band" id="budget"><div class="large"><h2>Budget</h2><div id="vue-budget"></div></div></section>
+  <section class="band teinte" id="masse"><div class="large"><h2>Masse et poussée</h2><div id="vue-masse"></div></div></section>
+  <section class="band" id="journal"><div class="large"><h2>Journal</h2>
+    <div class="outils">
+      <button data-action="ajouter" data-collection="journal">Ajouter une entrée</button>
+      <label>Type <select id="filtre-type"><option value="">Tous</option><option>Séance</option><option>Décision</option><option>Incident</option></select></label>
+      <label>Rechercher <input id="filtre-texte" type="search"></label>
+    </div>
+    <div id="vue-journal"></div></div></section>
+</main>
+<dialog id="fiche" aria-labelledby="fiche-titre"><form id="fiche-form"><h2 id="fiche-titre"></h2><div id="fiche-champs"></div>
+  <p id="fiche-erreur" role="alert"></p>
+  <div class="outils"><button type="submit">Enregistrer</button><button type="button" class="discret" data-action="fermer">Annuler</button></div></form></dialog>
+<div id="message" role="status" hidden><span id="message-texte"></span> <button id="message-annuler" data-action="annuler-suppression">Annuler</button></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
