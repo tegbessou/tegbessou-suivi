@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { etapeCourante, moisDeRetard, bilanMasse, bilanPoussee, bilanBudget, porteSuivante, heuresDeLaSemaine } from './calcul.js';
+import { etapeCourante, moisDeRetard, bilanMasse, bilanPoussee, bilanBudget, porteSuivante, heuresDeLaSemaine, totalAAcheter } from './calcul.js';
 
 const parties = [{ id: 'casque', cible: 2 }, { id: 'torse', cible: 5 }];
 
@@ -61,4 +61,8 @@ test('la semaine commence le lundi', () => {
     { date: '2027-01-10', heures: 1.5 },
   ];
   assert.equal(heuresDeLaSemaine(journal, '2027-01-06'), 3.5);
+});
+
+test('le total à acheter ignore les achats déjà faits', () => {
+  assert.equal(totalAAcheter([{ prix: 10, fait: true }, { prix: 5.5 }, { prix: 2 }]), 7.5);
 });

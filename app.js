@@ -2,7 +2,7 @@ import * as calcul from './calcul.js';
 import { ouvrirDepot, AccesRefuse } from './depot.js';
 import { dessinerArmure } from './armure.js';
 
-const COLLECTIONS = ['taches', 'livrables', 'criteres', 'depenses', 'pieces', 'poids', 'journal'];
+const COLLECTIONS = ['taches', 'livrables', 'criteres', 'achats', 'depenses', 'pieces', 'poids', 'journal'];
 const DEPOT = 'tegbessou/tegbessou';
 const CLE_JETON = 'tegbessou-suivi-jeton';
 
@@ -33,6 +33,11 @@ const formulaires = {
   taches: { titre: 'Tâche', champs: [
     { nom: 'texte', libelle: 'À faire', requis: true },
     { nom: 'periode', libelle: 'Étape', options: optionsPeriodes }] },
+  achats: { titre: 'À acheter', champs: [
+    { nom: 'nom', libelle: 'Article', requis: true },
+    { nom: 'prix', libelle: 'Prix total en euros', type: 'number', pas: '0.01', requis: true },
+    { nom: 'url', libelle: 'Lien (facultatif)', type: 'url' },
+    { nom: 'note', libelle: 'Remarque (facultatif)' }] },
   depenses: { titre: 'Dépense', champs: [champDate,
     { nom: 'libelle', libelle: 'Achat', requis: true },
     { nom: 'montant', libelle: 'Montant en euros', type: 'number', pas: '0.01', requis: true },
@@ -123,13 +128,22 @@ async function ecrire(collection, id, valeur) {
   recevoir(await depot.ecrire(collection, id, valeur));
 }
 
+async function cocherAchat(id, fait) {
+  const { nom, prix } = parId('achats')[id];
+  if (await cocher('achats', id, fait) && fait) {
+    ouvrirFiche('depenses', null, { ...valeursParDefaut('depenses'), libelle: nom, montant: prix });
+  }
+}
+
 async function cocher(collection, id, fait) {
   const existant = sansId(parId(collection)[id]);
   try {
     await ecrire(collection, id, { ...existant, fait, faitLe: fait ? aujourdhui() : null });
+    return true;
   } catch (erreur) {
     afficherMessage(messageEchec(erreur, "La case n'a pas été enregistrée. Réessaie."));
     dessiner();
+    return false;
   }
 }
 
@@ -257,6 +271,18 @@ function vuePortes() {
   return `<p>Une porte non validée décale la suite. Elle ne se contourne pas.</p><div class="grille">${blocs.join('')}</div>`;
 }
 
+function vueAchats() {
+  const achats = [...donnees.achats].sort((a, b) => a.id.localeCompare(b.id));
+  const lignes = achats.map(a => {
+    const lien = a.url?.startsWith('https://') ? ` <a href="${echapper(a.url)}" target="_blank" rel="noopener">Voir l'article</a>` : '';
+    return `<li class="coche ${a.fait ? 'fait' : ''}">${caseACocher('achats', a.id, `${a.nom} · ${euros(a.prix)}`, a.fait)}
+      ${boutonModifier('achats', a.id)}<p class="note">${echapper(a.note)}${lien}</p></li>`;
+  });
+  return `<h3>À acheter, ${euros(calcul.totalAAcheter(achats))}</h3>
+    <ul class="achats">${listeOuVide(lignes, 'Rien à acheter pour le moment.')}</ul>
+    ${boutonAjouter('achats', 'Ajouter un achat')}<h3>Dépenses</h3>`;
+}
+
 function vueBudget() {
   const blocs = plan.phases.map(phase => {
     const { depense, reste } = calcul.bilanBudget(phase, donnees.depenses);
@@ -267,7 +293,7 @@ function vueBudget() {
   });
   const lignes = [...donnees.depenses].sort(plusRecentDAbord).map(d => `<div class="ligne"><small>${jour(d.date)} · TEG-${d.phase}</small>
     <p>${echapper(d.libelle)} · <strong>${euros(d.montant)}</strong></p>${boutonModifier('depenses', d.id)}</div>`);
-  return `${boutonAjouter('depenses', 'Ajouter une dépense')}<div class="grille">${blocs.join('')}</div>
+  return `${vueAchats()}${boutonAjouter('depenses', 'Ajouter une dépense')}<div class="grille">${blocs.join('')}</div>
     ${listeOuVide(lignes, 'Aucune dépense notée. Les budgets par phase sont des estimations à remplacer par des devis.')}`;
 }
 
@@ -348,7 +374,8 @@ function brancherLaPage() {
   });
   document.addEventListener('change', evenement => {
     const { coche, id } = evenement.target.dataset;
-    if (coche) cocher(coche, id, evenement.target.checked);
+    if (coche === 'achats') cocherAchat(id, evenement.target.checked);
+    else if (coche) cocher(coche, id, evenement.target.checked);
   });
   $('fiche-form').addEventListener('submit', evenement => { evenement.preventDefault(); enregistrerFiche(); });
   $('fiche').addEventListener('close', () => { fiche = null; });

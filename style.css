@@ -32,6 +32,7 @@ header input[type=checkbox]{accent-color:var(--jaune)}
 ul{list-style:none;margin:0;padding:0}
 .coche{display:flex;gap:12px;align-items:center;min-height:44px;padding:6px 0}
 .coche label{flex:1;display:flex;gap:12px;align-items:center}
+.achats{margin-bottom:16px}.achats .coche{flex-wrap:wrap;border-top:1px solid var(--trait);row-gap:0}.achats label{flex:1 1 60%}.achats .note{flex:0 0 100%;padding-left:36px;margin:0 0 6px}.achats a{color:inherit;white-space:nowrap}
 .fait label span{text-decoration:line-through;opacity:.75}
 .frise{display:flex;gap:3px;margin-bottom:24px}
 .frise div{background:var(--trait);color:var(--ink);padding:8px;font-size:14px;overflow:hidden;white-space:nowrap}

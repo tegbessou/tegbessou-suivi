@@ -68,6 +68,10 @@ export function bilanBudget(phase, depenses) {
   return { depense, reste: phase.budget - depense };
 }
 
+export function totalAAcheter(achats) {
+  return somme(achats.filter(achat => !achat.fait), achat => achat.prix);
+}
+
 export const idCritere = (porte, index) => `p${porte.numero}-${index + 1}`;
 
 export function porteFranchie(porte, criteres) {
