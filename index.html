@@ -5,12 +5,12 @@
 <title>Suivi Tegbessou</title>
 <meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="band">
+<header class="band" id="suivi">
   <div class="large tete">
     <div>
       <h1>Tegbessou</h1>
@@ -29,9 +29,7 @@
   </div>
 </header>
 <nav class="scroll" aria-label="Sections">
-  <a href="#programme">Programme</a><a href="#portes">Portes</a><a href="#budget">Budget</a><a href="#masse">Masse</a><a href="#journal">Journal</a>
-  <button id="exporter" data-action="exporter">Exporter les données</button>
-  <button id="deconnecter" data-action="deconnecter">Se déconnecter</button>
+  <a href="#suivi">Suivi</a><a href="#programme">Programme</a><a href="#portes">Portes</a><a href="#budget">Budget</a><a href="#masse">Masse</a><a href="#journal">Journal</a>
 </nav>
 <main>
   <section class="band" id="programme"><div class="large"><h2>Programme</h2><div id="vue-programme"></div></div></section>
@@ -46,9 +44,13 @@
     </div>
     <div id="vue-journal"></div></div></section>
 </main>
+<footer class="band"><div class="large outils">
+  <button class="discret" id="exporter" data-action="exporter">Exporter les données</button>
+  <button class="discret" id="deconnecter" data-action="deconnecter">Se déconnecter</button>
+</div></footer>
 <dialog id="fiche" aria-labelledby="fiche-titre"><form id="fiche-form"><h2 id="fiche-titre"></h2><div id="fiche-champs"></div>
   <p id="fiche-erreur" role="alert"></p>
-  <div class="outils"><button type="submit">Enregistrer</button><button type="button" class="discret" data-action="fermer">Annuler</button></div></form></dialog>
+  <div class="outils"><button type="submit">Enregistrer</button><button type="button" class="discret" data-action="fermer">Annuler</button><button type="button" class="discret" id="fiche-supprimer" data-action="supprimer">Supprimer</button></div></form></dialog>
 <div id="message" role="status" hidden><span id="message-texte"></span> <button id="message-annuler" data-action="annuler-suppression">Annuler</button></div>
 <script type="module" src="app.js"></script>
 </body>

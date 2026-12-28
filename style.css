@@ -17,11 +17,11 @@ figure{margin:0}figure svg{display:block;width:100%;max-height:560px}
 .incident{background:var(--jaune);color:#1c1210;padding:12px 14px;font-weight:600}
 nav{display:flex;gap:4px;align-items:center;position:sticky;top:0;z-index:2;background:var(--ink);padding:0 max(5vw,16px)}
 .scroll{overflow-x:auto}.scroll>*{flex:none}
-nav a,nav button{color:var(--bg);background:none;border:0;padding:12px;min-height:48px;font:inherit;font-weight:600;text-decoration:none}
-nav button{text-decoration:underline}#exporter{margin-left:auto}
+nav a{color:var(--bg);background:none;border:0;padding:12px;min-height:48px;font:inherit;font-weight:600;text-decoration:none}
+nav [aria-current]{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:3px}
 button,select,input,textarea{font:inherit;min-height:44px}
 button{cursor:pointer;background:var(--indigo);color:var(--indigo-sur);border:0;padding:8px 16px;font-weight:600}
-button.discret{background:none;color:inherit;text-decoration:underline;padding:8px}
+button.discret,header button.discret{background:none;color:inherit;text-decoration:underline;padding:8px}
 header button{background:var(--jaune);color:#1c1210}
 input,select,textarea{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--doux);padding:8px 10px}
 input[type=checkbox]{width:24px;height:24px;min-height:24px;flex:none;margin:0;accent-color:var(--indigo)}
@@ -51,10 +51,25 @@ details{border-top:1px solid var(--trait)}summary{cursor:pointer;padding:12px 0;
 dialog{width:min(520px,calc(100vw - 24px));border:0;padding:24px;background:var(--bg);color:var(--ink)}
 dialog::backdrop{background:#0009}
 dialog label{display:block;margin-bottom:14px;font-weight:600}
+#fiche-supprimer{margin-left:auto;color:var(--alerte)}
 #fiche-erreur{color:var(--alerte)}
 #message{position:fixed;inset:auto 16px 16px;z-index:3;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--bg);padding:10px 16px}
 #message button{background:none;color:inherit;text-decoration:underline}
 #connexion{max-width:420px}#connexion label{display:block;font-weight:600;margin-top:12px}#connexion p{margin:10px 0}
-.deconnecte nav,.deconnecte main,.deconnecte figure{display:none}.deconnecte header{min-height:100vh}
+.deconnecte nav,.deconnecte footer,.deconnecte main,.deconnecte figure{display:none}.deconnecte header{min-height:100vh}
 [hidden]{display:none!important}
-@media(max-width:760px){.tete{grid-template-columns:minmax(0,1fr)}figure svg{max-height:440px}.ligne{grid-template-columns:minmax(0,1fr)}.frise div{padding:8px 4px;font-size:13px}.frise span{display:none}}
+@media(max-width:760px){
+body{padding-bottom:calc(56px + env(safe-area-inset-bottom))}
+.band{padding:24px 16px}
+.tete{grid-template-columns:minmax(0,1fr)}
+nav{position:fixed;inset:auto 0 0;justify-content:space-between;gap:0;padding:0 6px env(safe-area-inset-bottom)}
+nav a{flex:1 1 auto;padding:16px 3px;min-height:56px;font-size:13px;text-align:center}
+body:not([data-vue=suivi],.deconnecte) header,body:not([data-vue=suivi]) footer,main section{display:none}
+[data-vue=programme] #programme,[data-vue=portes] #portes,[data-vue=budget] #budget,[data-vue=masse] #masse,[data-vue=journal] #journal{display:block}
+.coche{align-items:flex-start}.coche label{align-items:flex-start;padding:8px 0}
+.outils button:not(.discret){flex:1 1 auto}.outils label{flex:1 1 140px}
+.ligne{grid-template-columns:minmax(0,1fr) auto}.ligne small:first-child{grid-column:1/-1}
+.frise div{padding:8px 4px;font-size:13px;text-align:center}.frise span{display:none}
+#message{bottom:calc(68px + env(safe-area-inset-bottom))}
+dialog{padding:18px}
+}

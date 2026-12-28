@@ -68,6 +68,7 @@ function ouvrirFiche(collection, id, valeurs) {
   const { titre, champs } = formulaires[collection];
   $('fiche-titre').textContent = titre;
   $('fiche-erreur').textContent = '';
+  $('fiche-supprimer').hidden = !id;
   $('fiche-champs').innerHTML = champs.map(champ => champHtml(champ, valeurs[champ.nom])).join('');
   if (!$('fiche').open) $('fiche').showModal();
 }
@@ -132,7 +133,9 @@ async function cocher(collection, id, fait) {
   }
 }
 
-async function supprimer(collection, id) {
+async function supprimerFiche() {
+  const { collection, id } = fiche;
+  $('fiche').close();
   const valeur = sansId(parId(collection)[id]);
   try {
     recevoir(await depot.supprimer(collection, id));
@@ -185,9 +188,8 @@ function caseACocher(collection, id, texte, fait, verrou = false) {
     ${fait ? 'checked' : ''} ${verrou ? 'disabled' : ''}><span>${echapper(texte)}</span></label>`;
 }
 
-const boutons = (collection, id) => `<div>
-  <button class="discret" data-action="modifier" data-collection="${collection}" data-id="${echapper(id)}">Modifier</button>
-  <button class="discret" data-action="supprimer" data-collection="${collection}" data-id="${echapper(id)}">Supprimer</button></div>`;
+const boutonModifier = (collection, id) =>
+  `<button class="discret" data-action="modifier" data-collection="${collection}" data-id="${echapper(id)}">Modifier</button>`;
 
 const boutonAjouter = (collection, texte) =>
   `<div class="outils"><button data-action="ajouter" data-collection="${collection}">${texte}</button></div>`;
@@ -210,8 +212,7 @@ function vueMaintenant() {
 
   const taches = donnees.taches.filter(t => t.periode === etape.id).sort((a, b) => a.id.localeCompare(b.id));
   const lignes = taches.map(t => `<li class="coche ${t.fait ? 'fait' : ''}">${caseACocher('taches', t.id, t.texte, t.fait)}
-    <button class="discret" style="background:none;color:#fff" data-action="modifier" data-collection="taches" data-id="${echapper(t.id)}">Modifier</button>
-    <button class="discret" style="background:none;color:#fff" data-action="supprimer" data-collection="taches" data-id="${echapper(t.id)}">Supprimer</button></li>`);
+    ${boutonModifier('taches', t.id)}</li>`);
   const heures = calcul.heuresDeLaSemaine(donnees.journal, aujourdhui());
   return `${alerte}<p>${calendrier(etape)} · ${echapper(etape.travail)}</p>
     <p class="livrable">${echapper(etape.livrable)}</p>
@@ -265,8 +266,8 @@ function vueBudget() {
       <p>${euros(depense)} sur ${euros(phase.budget)}, ${solde}</p></div>`;
   });
   const lignes = [...donnees.depenses].sort(plusRecentDAbord).map(d => `<div class="ligne"><small>${jour(d.date)} · TEG-${d.phase}</small>
-    <p>${echapper(d.libelle)} · <strong>${euros(d.montant)}</strong></p>${boutons('depenses', d.id)}</div>`);
-  return `<div class="grille">${blocs.join('')}</div>${boutonAjouter('depenses', 'Ajouter une dépense')}
+    <p>${echapper(d.libelle)} · <strong>${euros(d.montant)}</strong></p>${boutonModifier('depenses', d.id)}</div>`);
+  return `${boutonAjouter('depenses', 'Ajouter une dépense')}<div class="grille">${blocs.join('')}</div>
     ${listeOuVide(lignes, 'Aucune dépense notée. Les budgets par phase sont des estimations à remplacer par des devis.')}`;
 }
 
@@ -290,8 +291,8 @@ function vueMasse(masse) {
   const echelle = 30;
   const position = kg => Math.min(100, (kg / echelle) * 100);
   const lignesPieces = donnees.pieces.map(p => `<div class="ligne"><small>${echapper(plan.parties.find(x => x.id === p.partie)?.nom)} · ${echapper(p.mesure)}</small>
-    <p>${echapper(p.nom)} · <strong>${p.grammes.toLocaleString('fr-FR')} g</strong></p>${boutons('pieces', p.id)}</div>`);
-  const lignesPoids = pesees.map(p => `<div class="ligne"><small>${jour(p.date)}</small><p>${kilos(p.kilos)}</p>${boutons('poids', p.id)}</div>`);
+    <p>${echapper(p.nom)} · <strong>${p.grammes.toLocaleString('fr-FR')} g</strong></p>${boutonModifier('pieces', p.id)}</div>`);
+  const lignesPoids = pesees.map(p => `<div class="ligne"><small>${jour(p.date)}</small><p>${kilos(p.kilos)}</p>${boutonModifier('poids', p.id)}</div>`);
   return `<div class="grille"><div><h3>Armure</h3><p class="chiffre ${masse.etat}">${kilos(masse.projetee)}</p>
       <div class="barre"><i class="${masse.etat === 'depasse' ? 'trop' : ''}" style="width:${position(masse.projetee)}%"></i>
       <b style="left:${position(calcul.MASSE_CIBLE)}%"></b><b style="left:${position(calcul.MASSE_PLAFOND)}%"></b></div>
@@ -311,7 +312,7 @@ function vueJournal() {
     .sort(plusRecentDAbord);
   const lignes = visibles.map(e => `<div class="ligne"><small>${jour(e.date)} · ${echapper(e.type)}${e.heures ? ` · ${e.heures.toLocaleString('fr-FR')} h` : ''}</small>
     <div><p>${echapper(e.texte)}</p>${e.type === 'Incident' ? `<div class="coche">${caseACocher('journal', e.id, 'Cause écrite et corrigée', e.fait)}</div>` : ''}</div>
-    ${boutons('journal', e.id)}</div>`);
+    ${boutonModifier('journal', e.id)}</div>`);
   return listeOuVide(lignes, donnees.journal.length ? 'Aucune entrée ne correspond à ce filtre.' : 'Le journal est vide. Note ta première séance.');
 }
 
@@ -332,7 +333,7 @@ function dessiner() {
 const actions = {
   ajouter: ({ collection }) => ouvrirFiche(collection, null, valeursParDefaut(collection)),
   modifier: ({ collection, id }) => ouvrirFiche(collection, id, parId(collection)[id]),
-  supprimer: ({ collection, id }) => supprimer(collection, id),
+  supprimer: supprimerFiche,
   rouvrir: ({ id }) => cocher('livrables', id, false),
   fermer: () => $('fiche').close(),
   exporter,
@@ -355,6 +356,16 @@ function brancherLaPage() {
   $('filtre-texte').addEventListener('input', dessiner);
   $('connexion').addEventListener('submit', evenement => { evenement.preventDefault(); connecter($('jeton').value.trim()); });
   document.addEventListener('visibilitychange', actualiser);
+}
+
+// Sur téléphone, le style n'affiche que la vue choisie. Sur grand écran, la page défile.
+function choisirVue() {
+  const vue = location.hash.slice(1) || 'suivi';
+  document.body.dataset.vue = vue;
+  for (const lien of document.querySelectorAll('nav a')) {
+    if (lien.hash === `#${vue}`) lien.setAttribute('aria-current', 'page');
+    else lien.removeAttribute('aria-current');
+  }
 }
 
 function montrerConnexion(message = '') {
@@ -397,6 +408,8 @@ async function actualiser() {
 }
 
 brancherLaPage();
+choisirVue();
+addEventListener('hashchange', choisirVue);
 const jetonConnu = localStorage.getItem(CLE_JETON);
 if (jetonConnu) connecter(jetonConnu);
 else montrerConnexion();
