@@ -83,3 +83,15 @@ test('un fichier de plus de 1 Mo se lit par son blob', async () => {
   const depot = ouvrirDepot({ depot: 'x/y', jeton: 'j', fetch });
   assert.deepEqual(await depot.lireDonnees(), { journal: {} });
 });
+
+test('plusieurs entrées passent en une seule écriture', async () => {
+  const serveur = fauxGithub({ achats: { a: {} } });
+  const depot = ouvrir(serveur);
+  await depot.lireDonnees();
+  await depot.ecrireEnsemble([
+    { collection: 'achats', id: 'a', valeur: { fait: true } },
+    { collection: 'stock', id: 'a', valeur: { nom: 'LED' } },
+  ]);
+  assert.deepEqual(serveur.contenu, { achats: { a: { fait: true } }, stock: { a: { nom: 'LED' } } });
+  assert.equal(serveur.ecritures, 1);
+});

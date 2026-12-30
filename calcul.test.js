@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { etapeCourante, moisDeRetard, bilanMasse, bilanPoussee, bilanBudget, porteSuivante, heuresDeLaSemaine, totalAAcheter, nouvelArticle, articlesVisibles } from './calcul.js';
+import { etapeCourante, moisDeRetard, bilanMasse, bilanPoussee, bilanBudget, porteSuivante, heuresDeLaSemaine, totalAAcheter, entreesDeCommande, articlesVisibles, estARanger } from './calcul.js';
 
 const parties = [{ id: 'casque', cible: 2 }, { id: 'torse', cible: 5 }];
 
@@ -67,14 +67,21 @@ test('le total à acheter ignore les achats déjà faits', () => {
   assert.equal(totalAAcheter([{ prix: 10, fait: true }, { prix: 5.5 }, { prix: 2 }]), 7.5);
 });
 
-test("un achat coché devient un article disponible, sans emplacement", () => {
-  const achat = { id: 'a1', nom: 'Multimètre', prix: 19.9, fait: true };
-  assert.deepEqual(nouvelArticle(achat, []), { nom: 'Multimètre', quantite: '1', emplacement: '', etat: 'Disponible' });
+const multimetre = { id: 'a1', nom: 'Multimètre', prix: 19.9 };
+const commande = { date: '2027-01-05', phase: 1 };
+
+test('cocher un achat note la dépense et ajoute un article commandé', () => {
+  assert.deepEqual(entreesDeCommande(multimetre, { stock: [], depenses: [] }, commande), [
+    { collection: 'achats', id: 'a1', valeur: { nom: 'Multimètre', prix: 19.9, fait: true, faitLe: '2027-01-05' } },
+    { collection: 'stock', id: 'a1', valeur: { nom: 'Multimètre', quantite: '', emplacement: '', etat: 'Commandé' } },
+    { collection: 'depenses', id: 'a1', valeur: { date: '2027-01-05', libelle: 'Multimètre', montant: 19.9, phase: 1 } },
+  ]);
 });
 
-test("un achat déjà en stock ne crée pas de second article", () => {
-  const stock = [{ id: 'a1', nom: 'Multimètre', emplacement: 'Boîte 1' }];
-  assert.equal(nouvelArticle({ id: 'a1', nom: 'Multimètre' }, stock), null);
+test("recocher un achat garde l'article rangé et la dépense corrigée", () => {
+  const dejaNotes = { stock: [{ id: 'a1', emplacement: 'Boîte 1' }], depenses: [{ id: 'a1', montant: 15 }] };
+  const collections = entreesDeCommande(multimetre, dejaNotes, commande).map(entree => entree.collection);
+  assert.deepEqual(collections, ['achats']);
 });
 
 test('les articles à ranger passent en tête, puis viennent les autres par nom', () => {
@@ -86,9 +93,15 @@ test('les articles à ranger passent en tête, puis viennent les autres par nom'
   assert.deepEqual(articlesVisibles(stock, '').map(article => article.nom), ['Plaque', 'Écran', 'Résistances']);
 });
 
+test("un article commandé n'est à ranger qu'une fois reçu", () => {
+  assert.equal(estARanger({ etat: 'Commandé', emplacement: '' }), false);
+  assert.equal(estARanger({ etat: 'Disponible', emplacement: '' }), true);
+});
+
 test("la recherche porte sur le nom et l'emplacement", () => {
   const stock = [{ nom: 'Écran', emplacement: 'Boîte 2' }, { nom: 'Plaque', emplacement: 'Tiroir' }, { nom: 'LED' }];
   const chercher = recherche => articlesVisibles(stock, recherche).map(article => article.nom);
   assert.deepEqual(chercher('écran'), ['Écran']);
   assert.deepEqual(chercher('TIROIR'), ['Plaque']);
+  assert.deepEqual(chercher('ecran'), ['Écran']);
 });

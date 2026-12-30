@@ -40,9 +40,9 @@ const formulaires = {
     { nom: 'note', libelle: 'Remarque (facultatif)' }] },
   stock: { titre: 'Article', champs: [
     { nom: 'nom', libelle: 'Article', requis: true },
-    { nom: 'quantite', libelle: 'Quantité, même approximative', requis: true },
+    { nom: 'quantite', libelle: 'Quantité, même approximative (facultatif)' },
     { nom: 'emplacement', libelle: 'Emplacement (vide : à ranger)' },
-    { nom: 'etat', libelle: 'État', options: optionsSimples('Disponible', 'Monté', 'Cassé') },
+    { nom: 'etat', libelle: 'État', options: optionsSimples('Commandé', 'Disponible', 'Monté', 'Cassé') },
     { nom: 'note', libelle: 'Remarque (facultatif)' }] },
   depenses: { titre: 'Dépense', champs: [champDate,
     { nom: 'libelle', libelle: 'Achat', requis: true },
@@ -87,7 +87,7 @@ function ouvrirFiche(collection, id, valeurs) {
 function valeursParDefaut(collection) {
   const etape = calcul.etapeCourante(plan.periodes, parId('livrables')) ?? plan.periodes.at(-1);
   if (collection === 'taches') return { periode: etape.id };
-  if (collection === 'stock') return { quantite: '1' };
+  if (collection === 'stock') return { etat: 'Disponible' };
   return { date: aujourdhui(), phase: etape.phase };
 }
 
@@ -136,33 +136,23 @@ async function ecrire(collection, id, valeur) {
 }
 
 async function cocherAchat(id, fait) {
+  if (!fait) return cocher('achats', id, false);
+
   const achat = parId('achats')[id];
-  const enregistre = await cocher('achats', id, fait);
-  if (!enregistre || !fait) return;
-
-  await mettreEnStock(achat);
-  ouvrirFiche('depenses', null, { ...valeursParDefaut('depenses'), libelle: achat.nom, montant: achat.prix });
-}
-
-async function mettreEnStock(achat) {
-  const article = calcul.nouvelArticle(achat, donnees.stock);
-  if (!article) return;
-  try {
-    await ecrire('stock', achat.id, article);
-  } catch (erreur) {
-    afficherMessage(messageEchec(erreur, "L'article n'a pas été ajouté au stock. Ajoute-le à la main."));
-  }
+  await enregistrerCoche(calcul.entreesDeCommande(achat, donnees, valeursParDefaut('depenses')));
 }
 
 async function cocher(collection, id, fait) {
   const existant = sansId(parId(collection)[id]);
+  await enregistrerCoche([{ collection, id, valeur: { ...existant, fait, faitLe: fait ? aujourdhui() : null } }]);
+}
+
+async function enregistrerCoche(entrees) {
   try {
-    await ecrire(collection, id, { ...existant, fait, faitLe: fait ? aujourdhui() : null });
-    return true;
+    recevoir(await depot.ecrireEnsemble(entrees));
   } catch (erreur) {
     afficherMessage(messageEchec(erreur, "La case n'a pas été enregistrée. Réessaie."));
     dessiner();
-    return false;
   }
 }
 
@@ -320,11 +310,13 @@ function vueStock() {
   const articles = calcul.articlesVisibles(donnees.stock, $('filtre-stock').value);
   const lignes = articles.map(a => {
     const emplacement = calcul.estARanger(a) ? '<strong>À ranger</strong>' : echapper(a.emplacement);
+    const situation = [emplacement, echapper(a.etat)].filter(Boolean).join(' · ');
+    const quantite = a.quantite ? ` · quantité : ${echapper(a.quantite)}` : '';
     const note = a.note ? `<br><small>${echapper(a.note)}</small>` : '';
-    return `<div class="ligne"><small>${emplacement} · ${echapper(a.etat)}</small>
-      <p>${echapper(a.nom)} · quantité : ${echapper(a.quantite)}${note}</p>${boutonModifier('stock', a.id)}</div>`;
+    return `<div class="ligne"><small>${situation}</small>
+      <p>${echapper(a.nom)}${quantite}${note}</p>${boutonModifier('stock', a.id)}</div>`;
   });
-  return listeOuVide(lignes, donnees.stock.length ? 'Aucun article ne correspond à cette recherche.' : 'Le stock est vide. Coche un achat reçu, ou ajoute un article.');
+  return listeOuVide(lignes, donnees.stock.length ? 'Aucun article ne correspond à cette recherche.' : 'Le stock est vide. Coche un achat commandé, ou ajoute un article.');
 }
 
 const phrasesMasse = {
