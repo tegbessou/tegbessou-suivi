@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { etapeCourante, moisDeRetard, bilanMasse, bilanPoussee, bilanBudget, porteSuivante, heuresDeLaSemaine, totalAAcheter } from './calcul.js';
+import { etapeCourante, moisDeRetard, bilanMasse, bilanPoussee, bilanBudget, porteSuivante, heuresDeLaSemaine, totalAAcheter, nouvelArticle, articlesVisibles } from './calcul.js';
 
 const parties = [{ id: 'casque', cible: 2 }, { id: 'torse', cible: 5 }];
 
@@ -65,4 +65,30 @@ test('la semaine commence le lundi', () => {
 
 test('le total à acheter ignore les achats déjà faits', () => {
   assert.equal(totalAAcheter([{ prix: 10, fait: true }, { prix: 5.5 }, { prix: 2 }]), 7.5);
+});
+
+test("un achat coché devient un article disponible, sans emplacement", () => {
+  const achat = { id: 'a1', nom: 'Multimètre', prix: 19.9, fait: true };
+  assert.deepEqual(nouvelArticle(achat, []), { nom: 'Multimètre', quantite: '1', emplacement: '', etat: 'Disponible' });
+});
+
+test("un achat déjà en stock ne crée pas de second article", () => {
+  const stock = [{ id: 'a1', nom: 'Multimètre', emplacement: 'Boîte 1' }];
+  assert.equal(nouvelArticle({ id: 'a1', nom: 'Multimètre' }, stock), null);
+});
+
+test('les articles à ranger passent en tête, puis viennent les autres par nom', () => {
+  const stock = [
+    { nom: 'Résistances', emplacement: 'Boîte 1' },
+    { nom: 'Écran', emplacement: 'Boîte 2' },
+    { nom: 'Plaque', emplacement: ' ' },
+  ];
+  assert.deepEqual(articlesVisibles(stock, '').map(article => article.nom), ['Plaque', 'Écran', 'Résistances']);
+});
+
+test("la recherche porte sur le nom et l'emplacement", () => {
+  const stock = [{ nom: 'Écran', emplacement: 'Boîte 2' }, { nom: 'Plaque', emplacement: 'Tiroir' }, { nom: 'LED' }];
+  const chercher = recherche => articlesVisibles(stock, recherche).map(article => article.nom);
+  assert.deepEqual(chercher('écran'), ['Écran']);
+  assert.deepEqual(chercher('TIROIR'), ['Plaque']);
 });

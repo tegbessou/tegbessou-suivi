@@ -2,7 +2,7 @@ import * as calcul from './calcul.js';
 import { ouvrirDepot, AccesRefuse } from './depot.js';
 import { dessinerArmure } from './armure.js';
 
-const COLLECTIONS = ['taches', 'livrables', 'criteres', 'achats', 'depenses', 'pieces', 'poids', 'journal'];
+const COLLECTIONS = ['taches', 'livrables', 'criteres', 'achats', 'stock', 'depenses', 'pieces', 'poids', 'journal'];
 const DEPOT = 'tegbessou/tegbessou';
 const CLE_JETON = 'tegbessou-suivi-jeton';
 
@@ -37,6 +37,12 @@ const formulaires = {
     { nom: 'nom', libelle: 'Article', requis: true },
     { nom: 'prix', libelle: 'Prix total en euros', type: 'number', pas: '0.01', requis: true },
     { nom: 'url', libelle: 'Lien (facultatif)', type: 'url' },
+    { nom: 'note', libelle: 'Remarque (facultatif)' }] },
+  stock: { titre: 'Article', champs: [
+    { nom: 'nom', libelle: 'Article', requis: true },
+    { nom: 'quantite', libelle: 'Quantité, même approximative', requis: true },
+    { nom: 'emplacement', libelle: 'Emplacement (vide : à ranger)' },
+    { nom: 'etat', libelle: 'État', options: optionsSimples('Disponible', 'Monté', 'Cassé') },
     { nom: 'note', libelle: 'Remarque (facultatif)' }] },
   depenses: { titre: 'Dépense', champs: [champDate,
     { nom: 'libelle', libelle: 'Achat', requis: true },
@@ -81,6 +87,7 @@ function ouvrirFiche(collection, id, valeurs) {
 function valeursParDefaut(collection) {
   const etape = calcul.etapeCourante(plan.periodes, parId('livrables')) ?? plan.periodes.at(-1);
   if (collection === 'taches') return { periode: etape.id };
+  if (collection === 'stock') return { quantite: '1' };
   return { date: aujourdhui(), phase: etape.phase };
 }
 
@@ -129,9 +136,21 @@ async function ecrire(collection, id, valeur) {
 }
 
 async function cocherAchat(id, fait) {
-  const { nom, prix } = parId('achats')[id];
-  if (await cocher('achats', id, fait) && fait) {
-    ouvrirFiche('depenses', null, { ...valeursParDefaut('depenses'), libelle: nom, montant: prix });
+  const achat = parId('achats')[id];
+  const enregistre = await cocher('achats', id, fait);
+  if (!enregistre || !fait) return;
+
+  await mettreEnStock(achat);
+  ouvrirFiche('depenses', null, { ...valeursParDefaut('depenses'), libelle: achat.nom, montant: achat.prix });
+}
+
+async function mettreEnStock(achat) {
+  const article = calcul.nouvelArticle(achat, donnees.stock);
+  if (!article) return;
+  try {
+    await ecrire('stock', achat.id, article);
+  } catch (erreur) {
+    afficherMessage(messageEchec(erreur, "L'article n'a pas été ajouté au stock. Ajoute-le à la main."));
   }
 }
 
@@ -297,6 +316,17 @@ function vueBudget() {
     ${listeOuVide(lignes, 'Aucune dépense notée. Les budgets par phase sont des estimations à remplacer par des devis.')}`;
 }
 
+function vueStock() {
+  const articles = calcul.articlesVisibles(donnees.stock, $('filtre-stock').value);
+  const lignes = articles.map(a => {
+    const emplacement = calcul.estARanger(a) ? '<strong>À ranger</strong>' : echapper(a.emplacement);
+    const note = a.note ? `<br><small>${echapper(a.note)}</small>` : '';
+    return `<div class="ligne"><small>${emplacement} · ${echapper(a.etat)}</small>
+      <p>${echapper(a.nom)} · quantité : ${echapper(a.quantite)}${note}</p>${boutonModifier('stock', a.id)}</div>`;
+  });
+  return listeOuVide(lignes, donnees.stock.length ? 'Aucun article ne correspond à cette recherche.' : 'Le stock est vide. Coche un achat reçu, ou ajoute un article.');
+}
+
 const phrasesMasse = {
   cible: 'La cible de 20 kg est tenue.',
   reserve: 'La cible de 20 kg est dépassée, on entame la réserve.',
@@ -350,6 +380,7 @@ function dessiner() {
   remplacer('vue-programme', vueProgramme());
   remplacer('vue-portes', vuePortes());
   remplacer('vue-budget', vueBudget());
+  remplacer('vue-stock', vueStock());
   remplacer('vue-masse', vueMasse(masse));
   remplacer('vue-journal', vueJournal());
 }
@@ -381,6 +412,7 @@ function brancherLaPage() {
   $('fiche').addEventListener('close', () => { fiche = null; });
   $('filtre-type').addEventListener('change', dessiner);
   $('filtre-texte').addEventListener('input', dessiner);
+  $('filtre-stock').addEventListener('input', dessiner);
   $('connexion').addEventListener('submit', evenement => { evenement.preventDefault(); connecter($('jeton').value.trim()); });
   document.addEventListener('visibilitychange', actualiser);
 }

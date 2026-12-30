@@ -72,6 +72,22 @@ export function totalAAcheter(achats) {
   return somme(achats.filter(achat => !achat.fait), achat => achat.prix);
 }
 
+export function nouvelArticle(achat, stock) {
+  const dejaEnStock = stock.some(article => article.id === achat.id);
+  if (dejaEnStock) return null;
+
+  return { nom: achat.nom, quantite: '1', emplacement: '', etat: 'Disponible' };
+}
+
+export const estARanger = article => !article.emplacement?.trim();
+
+export function articlesVisibles(stock, recherche) {
+  const cherche = recherche.trim().toLocaleLowerCase('fr');
+  const texteCherchable = article => `${article.nom} ${article.emplacement ?? ''}`.toLocaleLowerCase('fr');
+  const trouves = stock.filter(article => texteCherchable(article).includes(cherche));
+  return trouves.sort((a, b) => estARanger(b) - estARanger(a) || a.nom.localeCompare(b.nom, 'fr'));
+}
+
 export const idCritere = (porte, index) => `p${porte.numero}-${index + 1}`;
 
 export function porteFranchie(porte, criteres) {
