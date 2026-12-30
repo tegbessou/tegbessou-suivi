@@ -72,6 +72,28 @@ export function totalAAcheter(achats) {
   return somme(achats.filter(achat => !achat.fait), achat => achat.prix);
 }
 
+export function entreesDeCommande({ id, ...achat }, { stock, depenses }, { date, phase }) {
+  const article = { nom: achat.nom, quantite: '', emplacement: '', etat: 'Commandé' };
+  const depense = { date, libelle: achat.nom, montant: achat.prix, phase };
+  const entrees = [{ collection: 'achats', id, valeur: { ...achat, fait: true, faitLe: date } }];
+  if (!contient(stock, id)) entrees.push({ collection: 'stock', id, valeur: article });
+  if (!contient(depenses, id)) entrees.push({ collection: 'depenses', id, valeur: depense });
+  return entrees;
+}
+
+const contient = (elements, id) => elements.some(element => element.id === id);
+
+export const estARanger = article => article.etat !== 'Commandé' && !article.emplacement?.trim();
+
+const sansAccents = texte => texte.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('fr');
+
+export function articlesVisibles(stock, recherche) {
+  const cherche = sansAccents(recherche.trim());
+  const texteCherchable = article => sansAccents(`${article.nom} ${article.emplacement ?? ''}`);
+  const trouves = stock.filter(article => texteCherchable(article).includes(cherche));
+  return trouves.sort((a, b) => estARanger(b) - estARanger(a) || a.nom.localeCompare(b.nom, 'fr'));
+}
+
 export const idCritere = (porte, index) => `p${porte.numero}-${index + 1}`;
 
 export function porteFranchie(porte, criteres) {

@@ -2,7 +2,7 @@ import * as calcul from './calcul.js';
 import { ouvrirDepot, AccesRefuse } from './depot.js';
 import { dessinerArmure } from './armure.js';
 
-const COLLECTIONS = ['taches', 'livrables', 'criteres', 'achats', 'depenses', 'pieces', 'poids', 'journal'];
+const COLLECTIONS = ['taches', 'livrables', 'criteres', 'achats', 'stock', 'depenses', 'pieces', 'poids', 'journal'];
 const DEPOT = 'tegbessou/tegbessou';
 const CLE_JETON = 'tegbessou-suivi-jeton';
 
@@ -37,6 +37,12 @@ const formulaires = {
     { nom: 'nom', libelle: 'Article', requis: true },
     { nom: 'prix', libelle: 'Prix total en euros', type: 'number', pas: '0.01', requis: true },
     { nom: 'url', libelle: 'Lien (facultatif)', type: 'url' },
+    { nom: 'note', libelle: 'Remarque (facultatif)' }] },
+  stock: { titre: 'Article', champs: [
+    { nom: 'nom', libelle: 'Article', requis: true },
+    { nom: 'quantite', libelle: 'Quantité, même approximative (facultatif)' },
+    { nom: 'emplacement', libelle: 'Emplacement (vide : à ranger)' },
+    { nom: 'etat', libelle: 'État', options: optionsSimples('Commandé', 'Disponible', 'Monté', 'Cassé') },
     { nom: 'note', libelle: 'Remarque (facultatif)' }] },
   depenses: { titre: 'Dépense', champs: [champDate,
     { nom: 'libelle', libelle: 'Achat', requis: true },
@@ -81,6 +87,7 @@ function ouvrirFiche(collection, id, valeurs) {
 function valeursParDefaut(collection) {
   const etape = calcul.etapeCourante(plan.periodes, parId('livrables')) ?? plan.periodes.at(-1);
   if (collection === 'taches') return { periode: etape.id };
+  if (collection === 'stock') return { etat: 'Disponible' };
   return { date: aujourdhui(), phase: etape.phase };
 }
 
@@ -129,21 +136,23 @@ async function ecrire(collection, id, valeur) {
 }
 
 async function cocherAchat(id, fait) {
-  const { nom, prix } = parId('achats')[id];
-  if (await cocher('achats', id, fait) && fait) {
-    ouvrirFiche('depenses', null, { ...valeursParDefaut('depenses'), libelle: nom, montant: prix });
-  }
+  if (!fait) return cocher('achats', id, false);
+
+  const achat = parId('achats')[id];
+  await enregistrerCoche(calcul.entreesDeCommande(achat, donnees, valeursParDefaut('depenses')));
 }
 
 async function cocher(collection, id, fait) {
   const existant = sansId(parId(collection)[id]);
+  await enregistrerCoche([{ collection, id, valeur: { ...existant, fait, faitLe: fait ? aujourdhui() : null } }]);
+}
+
+async function enregistrerCoche(entrees) {
   try {
-    await ecrire(collection, id, { ...existant, fait, faitLe: fait ? aujourdhui() : null });
-    return true;
+    recevoir(await depot.ecrireEnsemble(entrees));
   } catch (erreur) {
     afficherMessage(messageEchec(erreur, "La case n'a pas été enregistrée. Réessaie."));
     dessiner();
-    return false;
   }
 }
 
@@ -297,6 +306,19 @@ function vueBudget() {
     ${listeOuVide(lignes, 'Aucune dépense notée. Les budgets par phase sont des estimations à remplacer par des devis.')}`;
 }
 
+function vueStock() {
+  const articles = calcul.articlesVisibles(donnees.stock, $('filtre-stock').value);
+  const lignes = articles.map(a => {
+    const emplacement = calcul.estARanger(a) ? '<strong>À ranger</strong>' : echapper(a.emplacement);
+    const situation = [emplacement, echapper(a.etat)].filter(Boolean).join(' · ');
+    const quantite = a.quantite ? ` · quantité : ${echapper(a.quantite)}` : '';
+    const note = a.note ? `<br><small>${echapper(a.note)}</small>` : '';
+    return `<div class="ligne"><small>${situation}</small>
+      <p>${echapper(a.nom)}${quantite}${note}</p>${boutonModifier('stock', a.id)}</div>`;
+  });
+  return listeOuVide(lignes, donnees.stock.length ? 'Aucun article ne correspond à cette recherche.' : 'Le stock est vide. Coche un achat commandé, ou ajoute un article.');
+}
+
 const phrasesMasse = {
   cible: 'La cible de 20 kg est tenue.',
   reserve: 'La cible de 20 kg est dépassée, on entame la réserve.',
@@ -350,6 +372,7 @@ function dessiner() {
   remplacer('vue-programme', vueProgramme());
   remplacer('vue-portes', vuePortes());
   remplacer('vue-budget', vueBudget());
+  remplacer('vue-stock', vueStock());
   remplacer('vue-masse', vueMasse(masse));
   remplacer('vue-journal', vueJournal());
 }
@@ -381,6 +404,7 @@ function brancherLaPage() {
   $('fiche').addEventListener('close', () => { fiche = null; });
   $('filtre-type').addEventListener('change', dessiner);
   $('filtre-texte').addEventListener('input', dessiner);
+  $('filtre-stock').addEventListener('input', dessiner);
   $('connexion').addEventListener('submit', evenement => { evenement.preventDefault(); connecter($('jeton').value.trim()); });
   document.addEventListener('visibilitychange', actualiser);
 }

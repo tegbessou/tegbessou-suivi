@@ -20,6 +20,10 @@ export function decoder(base64) {
   return new TextDecoder().decode(octets);
 }
 
+function avecEntree(donnees, { collection, id, valeur }) {
+  return { ...donnees, [collection]: { ...donnees[collection], [id]: valeur } };
+}
+
 export function ouvrirDepot({ depot, jeton, fetch = globalThis.fetch.bind(globalThis) }) {
   let version = null;
   let donnees = null;
@@ -84,13 +88,16 @@ export function ouvrirDepot({ depot, jeton, fetch = globalThis.fetch.bind(global
     return resultat;
   }
 
+  function ecrireEnsemble(entrees) {
+    const cibles = entrees.map(({ collection, id }) => `${collection}/${id}`).join(', ');
+    return enchainer(() => appliquer(actuelles => entrees.reduce(avecEntree, actuelles), `docs(suivi): save ${cibles}`));
+  }
+
   return {
     lirePlan: async () => (await lireFichier(FICHIER_PLAN, 'main')).contenu,
     lireDonnees: () => enchainer(lireDonnees),
-    ecrire: (collection, id, valeur) => enchainer(() => appliquer(
-      actuelles => ({ ...actuelles, [collection]: { ...actuelles[collection], [id]: valeur } }),
-      `docs(suivi): save ${collection}/${id}`,
-    )),
+    ecrireEnsemble,
+    ecrire: (collection, id, valeur) => ecrireEnsemble([{ collection, id, valeur }]),
     supprimer: (collection, id) => enchainer(() => appliquer(actuelles => {
       const { [id]: _, ...restantes } = actuelles[collection] ?? {};
       return { ...actuelles, [collection]: restantes };
